@@ -64,14 +64,20 @@ A runnable example: [example/main.dart](example/main.dart).
   `mixNormalized`).
 * `package:tekartik_wav/wav_file_fs.dart`: `writeWavBytes`, `readFs` /
   `writeFs` on an fs_shim `FileSystem`, `mixWavFiles` (file to file).
+* `package:tekartik_wav/wav_stream.dart`: `wavSampleChunks(stream)` reads
+  the samples as they come, interleaved floats (-1 to 1) of whole frames,
+  without keeping the file in memory: PCM of 8, 16, 24 or 32 bits, float of
+  32 or 64 bits, `WAVE_FORMAT_EXTENSIBLE`, a data chunk of unknown size (a
+  WAV written to a pipe by `ffmpeg ... -f wav -`, RF64) read to the end.
 * `dart run tekartik_wav:wav_dump file.wav` prints the header of a file.
 
 ## Common mistakes
 
-* Only uncompressed 16 bit PCM (format 1) is read. 8, 24, 32 bit, float,
-  compressed and `WAVE_FORMAT_EXTENSIBLE` files (often used for more than 2
-  channels) are a `FormatException`: convert them first (`ffmpeg -i in.wav
-  -c:a pcm_s16le out.wav`).
+* `WavFile` reads only uncompressed 16 bit PCM (format 1). 8, 24, 32 bit,
+  float, compressed and `WAVE_FORMAT_EXTENSIBLE` files (often used for more
+  than 2 channels) are a `FormatException`: read them with
+  `wavSampleChunks`, or convert them first (`ffmpeg -i in.wav -c:a
+  pcm_s16le out.wav`).
 * A truncated file (its data chunk shorter than its header says, a recording
   stopped before its header was written) is a `FormatException` for `read`.
   `feed` cannot know the end of the file: check that `soundBuffers` is not

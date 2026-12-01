@@ -1,0 +1,23 @@
+name: tekartik_audio_waveform
+version: 0.1.0
+description: >-
+  Waveform summaries in pure Dart, as an audio editor keeps them: per block
+  of frames and per channel the lowest and highest sample and the RMS,
+  built from samples as they come (a recording, a WAV stream), saved as
+  JSON with the duration, read back to draw a sound at any zoom.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  tekartik_wav:
+    git:
+      url: https://github.com/tekartikprj/audio
+      path: packages/wav
+    version: '>=0.1.0'
+dev_dependencies:
+  test: ">=1.31.0"
+  tekartik_lints:
+    git:
+      url: https://github.com/tekartik/common.dart
+      path: packages/lints
+resolution: workspace

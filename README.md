@@ -6,7 +6,12 @@ Audio utilities
 
 ### tekartik_wav
 
-- Wav file reader/writer.
+- Wav file reader/writer; a streaming reader of every PCM and float format.
+
+### tekartik_audio_waveform
+
+- Waveform summaries (peaks and RMS per block and channel), built from
+  samples as they come, saved as JSON with the duration, drawn at any zoom.
 
 ### tekartik_pitch
 
@@ -36,6 +41,8 @@ Audio utilities
   no plugin.
 - tekartik_audio_input_record: the microphone (record plugin).
 - tekartik_pitch_flutter: listening controller, gauge, reeds, strings.
+- tekartik_audio_waveform_flutter: a waveform as an audio editor draws it
+  (a playhead, seeking, a zoom), a lightweight player row.
 
 ### tekartik_pitch_web_worker
 

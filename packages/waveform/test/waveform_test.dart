@@ -1,0 +1,156 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:tekartik_audio_waveform/audio_waveform.dart';
+import 'package:tekartik_wav/sound_utils.dart';
+import 'package:tekartik_wav/wav_file_fs.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('AudioWaveformBuilder', () {
+    test('blocks: min, max, rms per channel; a short last block', () {
+      // Stereo, 10 frames, blocks of 4: left a ramp, right a constant.
+      var samples = Float32List.fromList([
+        for (var i = 0; i < 10; i++) ...[i / 10, -0.5],
+      ]);
+      var waveform = AudioWaveform.fromSamples(
+        samples,
+        sampleRate: 10,
+        channels: 2,
+        blockFrames: 4,
+      );
+      expect(waveform.frames, 10);
+      expect(waveform.blockCount, 3);
+      expect(waveform.duration, const Duration(seconds: 1));
+      expect(waveform.mins[0], [0, closeTo(0.4, 1e-6), closeTo(0.8, 1e-6)]);
+      expect(waveform.maxs[0], [
+        closeTo(0.3, 1e-6),
+        closeTo(0.7, 1e-6),
+        closeTo(0.9, 1e-6),
+      ]);
+      expect(waveform.rmss[1], everyElement(closeTo(0.5, 1e-6)));
+      expect(waveform.peak, closeTo(0.9, 1e-6));
+    });
+
+    test('samples in pieces, a frame cut in two: the same', () {
+      var random = Random(1);
+      var samples = Float32List.fromList([
+        for (var i = 0; i < 3001; i++) random.nextDouble() * 2 - 1,
+      ]);
+      var whole = AudioWaveform.fromSamples(
+        samples,
+        sampleRate: 8000,
+        channels: 1,
+        blockFrames: 100,
+      );
+      var builder = AudioWaveformBuilder(sampleRate: 8000, blockFrames: 100);
+      for (var i = 0; i < samples.length; i += 77) {
+        builder.add(samples.sublist(i, min(i + 77, samples.length)));
+      }
+      var pieces = builder.build();
+      expect(pieces.mins[0], whole.mins[0]);
+      expect(pieces.rmss[0], whole.rmss[0]);
+
+      // Stereo cut in the middle of a frame.
+      var stereo = AudioWaveformBuilder(
+        sampleRate: 8000,
+        channels: 2,
+        blockFrames: 2,
+      );
+      stereo
+        ..add([0.1, 0.2, 0.3])
+        ..add([0.4]);
+      var built = stereo.build();
+      expect(built.frames, 2);
+      expect(built.maxs[0], [closeTo(0.3, 1e-6)]);
+      expect(built.maxs[1], [closeTo(0.4, 1e-6)]);
+    });
+  });
+
+  group('AudioWaveform', () {
+    // One second at 1000 Hz: silence, then a full scale square.
+    var samples = Float32List(1000);
+    for (var i = 500; i < 1000; i++) {
+      samples[i] = i.isEven ? 1 : -1;
+    }
+    var waveform = AudioWaveform.fromSamples(
+      samples,
+      sampleRate: 1000,
+      blockFrames: 10,
+    );
+
+    test('columns: wider and narrower than a block, a part, past the end', () {
+      var two = waveform.columns(2);
+      expect(two[0].peak, 0);
+      expect(two[1].min, -1);
+      expect(two[1].max, 1);
+      expect(two[1].rms, closeTo(1, 1e-6));
+      // 1000 columns of 100 blocks: each one its block.
+      var fine = waveform.columns(1000);
+      expect(fine, hasLength(1000));
+      expect(fine[499].peak, 0);
+      expect(fine[500].peak, 1);
+      // The second half only.
+      var half = waveform.columns(4, start: 500);
+      expect(half.every((column) => column.peak == 1), isTrue);
+      // Past the end: silent.
+      var past = waveform.columns(4, start: 500, end: 1500);
+      expect(past.last.peak, 0);
+      expect(waveform.columns(0), isEmpty);
+      expect(waveform.frameAt(const Duration(milliseconds: 250)), 250);
+      expect(waveform.timeOf(750), const Duration(milliseconds: 750));
+    });
+
+    test('JSON: the duration, the values back, the meta', () {
+      var json = waveform.withMeta({'size': 1234}).toJson();
+      expect(json['format'], audioWaveformJsonFormat);
+      expect(json['durationMs'], 1000);
+      var back = AudioWaveform.fromJsonText(
+        AudioWaveform.fromJson(json).toJsonText(),
+      );
+      expect(back.frames, 1000);
+      expect(back.blockCount, 100);
+      expect(back.meta, {'size': 1234});
+      // 16 bit: the envelope never smaller.
+      for (var i = 0; i < back.blockCount; i++) {
+        expect(back.mins[0][i], lessThanOrEqualTo(waveform.mins[0][i]));
+        expect(back.maxs[0][i], greaterThanOrEqualTo(waveform.maxs[0][i]));
+        expect(back.rmss[0][i], closeTo(waveform.rmss[0][i], 1e-4));
+      }
+      expect(
+        () => AudioWaveform.fromJson({'format': 'other'}),
+        throwsFormatException,
+      );
+      expect(
+        () => AudioWaveform.fromJson({...json, 'version': 99}),
+        throwsFormatException,
+      );
+    });
+
+    test('from a WAV stream', () async {
+      var buffer = SoundBuffer(8000, 800);
+      for (var i = 0; i < 800; i++) {
+        buffer[i] = 0.5 * sin(2 * pi * 440 * i / 8000);
+      }
+      var bytes = writeWavBytes(
+        sampleRate: 8000,
+        numChannels: 1,
+        soundBuffers: [buffer],
+      );
+      var fromWav = await audioWaveformFromWav(
+        Stream.fromIterable([
+          for (var i = 0; i < bytes.length; i += 100)
+            bytes.sublist(i, min(i + 100, bytes.length)),
+        ]),
+        blockFrames: 80,
+        meta: {'name': 'a.wav'},
+      );
+      expect(fromWav.sampleRate, 8000);
+      expect(fromWav.frames, 800);
+      expect(fromWav.blockCount, 10);
+      expect(fromWav.peak, closeTo(0.5, 0.01));
+      expect(fromWav.rmss[0][3], closeTo(0.5 / sqrt2, 0.02));
+      expect(fromWav.meta['name'], 'a.wav');
+    });
+  });
+}
