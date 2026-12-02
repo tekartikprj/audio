@@ -12,6 +12,7 @@ workspace:
   - packages/waveform
   - packages_flutter/audio_input_flutter
   - packages_flutter/audio_input_record
+  - packages_flutter/eq_flutter
   - packages_flutter/pitch_flutter
   - packages_flutter/waveform_flutter
   - apps/pitch_lab

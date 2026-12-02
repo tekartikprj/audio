@@ -43,6 +43,9 @@ Audio utilities
 - tekartik_pitch_flutter: listening controller, gauge, reeds, strings.
 - tekartik_audio_waveform_flutter: a waveform as an audio editor draws it
   (a playhead, seeking, a zoom), a lightweight player row.
+- tekartik_audio_eq_flutter: an equalizer preset edited on its curve (drag
+  the handles, Q by the wheel), a row per band, the preamp; English and
+  French.
 
 ### tekartik_pitch_web_worker
 

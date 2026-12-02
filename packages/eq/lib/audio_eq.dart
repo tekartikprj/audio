@@ -1,5 +1,6 @@
 /// Parametric equalizer in pure Dart: bands, biquad coefficients, response
-/// curve, a reference processor, PipeWire filter-chain and Web Audio forms.
+/// curve, a reference processor, PipeWire filter-chain and Web Audio forms,
+/// the spectrum of a real time analyzer.
 library;
 
 export 'src/eq_band.dart'
@@ -28,4 +29,5 @@ export 'src/eq_pipewire_format.dart'
 export 'src/eq_presets.dart' show EqPresets;
 export 'src/eq_processor.dart' show EqProcessor;
 export 'src/eq_response.dart' show EqResponse, eqAutoPreamp, eqLogFrequencies;
+export 'src/eq_spectrum.dart' show EqSpectrum;
 export 'src/eq_web_audio.dart' show EqWebAudioFilter, eqWebAudioFilters;

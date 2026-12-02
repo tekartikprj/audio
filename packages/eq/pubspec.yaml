@@ -3,7 +3,7 @@ version: 0.1.0
 description: >-
   Parametric equalizer in pure Dart: bands (gain, frequency, Q), RBJ biquad
   coefficients, response curve, a reference processor, presets, PipeWire
-  filter-chain and Web Audio forms.
+  filter-chain and Web Audio forms, the spectrum of a real time analyzer.
 publish_to: none
 environment:
   sdk: ^3.12.0
@@ -13,6 +13,12 @@ dependencies:
     git:
       url: https://github.com/tekartikprj/audio
       path: packages/wav
+    version: '>=0.1.0'
+  # EqSpectrum: its FFT.
+  tekartik_pitch:
+    git:
+      url: https://github.com/tekartikprj/audio
+      path: packages/pitch
     version: '>=0.1.0'
 dev_dependencies:
   tekartik_audio_play:
