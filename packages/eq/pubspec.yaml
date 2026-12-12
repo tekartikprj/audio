@@ -36,6 +36,5 @@ dev_dependencies:
     git:
       url: https://github.com/tekartik/common.dart
       path: packages/lints
-executables:
-  eq_wav:
+
 resolution: workspace
