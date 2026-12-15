@@ -1,0 +1,23 @@
+name: tekartik_audio_tag
+version: 0.1.0
+description: >-
+  Reads and writes the tags of MP3 files in pure Dart: ID3v2.2, 2.3 and 2.4
+  (title, artist, album, track, year, genre, comment, pictures; the other
+  frames kept as they are) and ID3v1, from bytes or through fs_shim.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  fs_shim: ">=2.3.3+1"
+  args: ">=2.6.0"
+dev_dependencies:
+  test: ">=1.31.0"
+  dev_build: ">=1.1.0"
+  path: ">=1.9.1"
+  tekartik_lints:
+    git:
+      url: https://github.com/tekartik/common.dart
+      path: packages/lints
+executables:
+  audio_tag:
+resolution: workspace

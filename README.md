@@ -30,6 +30,13 @@ Audio utilities
   paplay, aplay, afplay, PowerShell; a chosen PipeWire sink), in a browser
   through Web Audio.
 
+### tekartik_audio_tag
+
+- MP3 tags: ID3v2 (2.2 read, 2.3 and 2.4 read and written, unknown frames
+  kept) and ID3v1; title, artist, album, track, year, genre, comment,
+  composer, BPM, copyright, web page, lyrics, custom values, cover; tags from
+  file names and file names from tags; `audio_tag` command line.
+
 ### tekartik_audio_input
 
 - Audio input abstraction: mono chunks from a microphone, samples or a WAV

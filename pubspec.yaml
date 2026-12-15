@@ -5,6 +5,7 @@ environment:
 workspace:
   - packages/audio_input
   - packages/audio_play
+  - packages/audio_tag
   - packages/eq
   - packages/pitch
   - packages/pitch_web_worker
