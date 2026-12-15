@@ -1,25 +1,33 @@
 ---
 name: tekartik-audio-tag
 description: >-
-  Use when reading or writing the tags of MP3 files in dart (ID3v2, ID3v1):
+  Use when reading or writing the tags of audio files in dart: MP3 (ID3v2,
+  ID3v1), FLAC and Ogg Vorbis or Opus (Vorbis comment):
   title, artist, album artist, album, track, disc, year, genre, comment,
   composer, bpm, copyright, web page, lyrics, custom values, cover image,
   or tags from file names and file names from tags, with tekartik_audio_tag:
   audioFileReadTags, audioFileWriteTag, AudioFileTags (decode, decodeParts,
-  getField, frontCover, toEditableTag, formatLabel), audioFileBytesWithTag,
+  format, getField, frontCover, tag, toEditableAudioTag, toEditableTag,
+  formatLabel, vorbisComment), audioFileBytesWithTag, audioFileFormatOf,
+  AudioFileFormat, audioFileExtensions, audioFileHasExtension, AudioTag
+  (getField, setField, customValues, getCustomValue, setCustomValue,
+  frontCover, setFrontCover, copy), AudioTagPicture, AudioTagException,
+  VorbisCommentTag (comments, pictures, vendor, getValues),
   Id3Tag (decode, encode, sizeOf, getField, setField, frames, pictures,
   frontCover, setFrontCover, lyrics, userTexts, getUserText, setUserText),
   the frames Id3TextFrame, Id3UserTextFrame, Id3CommentFrame,
   Id3PictureFrame, Id3UrlFrame, Id3UserUrlFrame, Id3UnknownFrame,
   Id3PictureType, AudioTagField, audioTagId3v1Fields, Id3v1Tag, id3v1Genres,
   AudioTagNamePattern, audioTagFileNameText, audioTagFileNameMaxLength,
-  audioTagImageMimeType and the audio_tag command line tool.
+  audioTagImageMimeType, audioTagImageSize and the audio_tag command line
+  tool.
 ---
 
-# MP3 tags (tekartik_audio_tag)
+# Audio tags (tekartik_audio_tag)
 
-A pure dart ID3 codec: runs on the VM, the web and Flutter. Files go through
-`fs_shim`; the codec itself works on bytes.
+A pure dart codec of the tags of MP3 (ID3), FLAC and Ogg Vorbis or Opus
+(Vorbis comment) files: runs on the VM, the web and Flutter. Files go
+through `fs_shim`; the codec itself works on bytes.
 
 ## Guidelines
 
@@ -34,9 +42,30 @@ A pure dart ID3 codec: runs on the VM, the web and Flutter. Files go through
   ```
 
 * One import: `package:tekartik_audio_tag/audio_tag.dart`.
-* Read: `audioFileReadTags(file)` reads only the ID3v2 tag at the start and
-  the last 128 bytes (ID3v1); `AudioFileTags.decode(bytes)` on whole file
-  bytes. `tags.getField(field)` answers the ID3v2 value, else the ID3v1 one,
+* Any format: `tags.format` (`AudioFileFormat`: from the content,
+  `audioFileFormatOf(bytes)`; `audioFileHasExtension(name)` for a listing),
+  `tags.toEditableAudioTag()` answers an `AudioTag` of the format of the
+  file (`Id3Tag` for MP3, `VorbisCommentTag` for FLAC and Ogg), changed
+  through `setField`, `setCustomValue(name, value)` and
+  `setFrontCover(AudioTagPicture(...))`, written by
+  `audioFileWriteTag(file, tag)`. A tag of another format throws an
+  `ArgumentError`; `toEditableTag()` (an `Id3Tag`) throws a `StateError` on
+  a FLAC or Ogg file. Pictures are `AudioTagPicture` (`Id3PictureFrame` is
+  one).
+* FLAC: the comment and picture blocks are written in the old ones and the
+  padding when they fit (the audio does not move), else with `padding`
+  bytes of new padding. Ogg: the header pages are written again, the next
+  pages renumbered when their count changes; another codec or multiplexed
+  streams give `vorbisCommentError` and are not written. Vorbis comment
+  names: `TITLE`, `ARTIST`, `ALBUMARTIST`, `ALBUM`, `TRACKNUMBER` +
+  `TRACKTOTAL`, `DISCNUMBER` + `DISCTOTAL`, `DATE`, `GENRE`, `COMMENT`
+  (`DESCRIPTION` read), `COMPOSER`, `BPM`, `COPYRIGHT`, `WEBSITE`, `LYRICS`;
+  any other name is a custom value. Repeated names are joined with `; ` by
+  `getField` and kept while the value does not change.
+* Read: `audioFileReadTags(file)` reads only the tags: the ID3v2 tag at the
+  start and the last 128 bytes (ID3v1) of an MP3 file, the start of a FLAC
+  or Ogg file up to its comment (64 KB, more when needed);
+  `AudioFileTags.decode(bytes)` on whole file bytes. `tags.getField(field)` answers the ID3v2 value, else the ID3v1 one,
   null when absent. `tags.formatLabel` is `ID3v2.3`, `ID3v2.4 + ID3v1`,
   `ID3v1` or empty. An unreadable ID3v2 tag gives `id3v2Error`, not an
   exception.
@@ -82,7 +111,7 @@ A pure dart ID3 codec: runs on the VM, the web and Flutter. Files go through
   <files>` (tags from the names) and `rename -p "{track}. {title}" <files>`
   (names from the tags; a name taken is skipped); `-n` shows what would
   change.
-* Tests: `test/data` holds files written by ffmpeg and mid3v2
+* Tests: `test/data` holds files written by ffmpeg, mid3v2 and flac
   (`tool/make_test_data.dart`); use `newFileSystemMemory()` to write in
   tests.
 
@@ -92,18 +121,18 @@ A pure dart ID3 codec: runs on the VM, the web and Flutter. Files go through
 import 'package:fs_shim/fs_shim.dart';
 import 'package:tekartik_audio_tag/audio_tag.dart';
 
-/// Sets the album of every MP3 file of [folder] and numbers its tracks.
+/// Sets the album of every audio file of [folder] and numbers its tracks.
 Future<void> tagAlbum(FileSystem fs, String folder, String album) async {
   var files = await fs
       .directory(folder)
       .list()
-      .where((entity) => entity is File && entity.path.endsWith('.mp3'))
+      .where((entity) => entity is File && audioFileHasExtension(entity.path))
       .map((entity) => entity.path)
       .toList();
   files.sort();
   for (var i = 0; i < files.length; i++) {
     var file = fs.file(files[i]);
-    var tag = (await audioFileReadTags(file)).toEditableTag()
+    var tag = (await audioFileReadTags(file)).toEditableAudioTag()
       ..setField(AudioTagField.album, album)
       ..setField(AudioTagField.track, '${i + 1}/${files.length}');
     await audioFileWriteTag(file, tag);

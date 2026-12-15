@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'audio_tag.dart';
 import 'id3_genres.dart';
 
 /// A frame of an ID3v2 tag: one piece of information (the title, a picture,
@@ -158,18 +159,22 @@ abstract final class Id3PictureType {
 }
 
 /// An attached picture (`APIC`): a cover, an artist photo...
-class Id3PictureFrame extends Id3Frame {
+class Id3PictureFrame extends Id3Frame implements AudioTagPicture {
   /// The MIME type of [data]: `image/jpeg` or `image/png` (read by every
   /// player), `-->` when [data] is a link.
+  @override
   final String mimeType;
 
   /// The type of picture, one of [Id3PictureType] (3 = front cover).
+  @override
   final int pictureType;
 
   /// A short description, may be empty.
+  @override
   final String description;
 
   /// The image file bytes.
+  @override
   final Uint8List data;
 
   /// An attached picture of [data] in [mimeType], a front cover by default.

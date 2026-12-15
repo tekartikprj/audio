@@ -1,7 +1,9 @@
 # tekartik_audio_tag
 
-Reads and writes the tags of MP3 files in pure Dart (VM, web, Flutter, no
-plugin):
+Reads and writes the tags of audio files in pure Dart (VM, web, Flutter,
+no plugin): MP3 (ID3), FLAC and Ogg Vorbis or Opus (Vorbis comment).
+
+MP3:
 
 - ID3v2.3 and 2.4 read and written, ID3v2.2 read (written as 2.3); ID3v1
   read, and updated when the file has one;
@@ -18,9 +20,26 @@ plugin):
 - written as ISO-8859-1 when the text fits, UTF-16 (2.3) or UTF-8 (2.4)
   otherwise; the audio is never touched.
 
-Checked against ffmpeg/ffprobe and mutagen (mid3v2): `test/data` holds files
-they wrote (`tool/make_test_data.dart`), and the files written here read the
-same in both.
+FLAC and Ogg (`VorbisCommentTag`, the same fields):
+
+- FLAC: the Vorbis comment block and the picture blocks are written again,
+  in the padding when they fit (the audio does not move), else with new
+  padding; the other blocks are kept;
+- Ogg Vorbis and Opus: the comment header, pictures as
+  `METADATA_BLOCK_PICTURE` comments; the header pages are written again and,
+  when their number changes, the next pages of the stream are renumbered
+  (new checksums), the audio packets unchanged. An Ogg file of another codec
+  or with several streams multiplexed is read as unreadable, not written;
+- a name may be repeated (two `ARTIST`): the values are joined with `; ` and
+  kept as they are while the field does not change; the names of other
+  taggers are read (`DESCRIPTION` for the comment, `TOTALTRACKS`...); the
+  track and disc totals (`TRACKTOTAL`, `DISCTOTAL`) read and written with
+  their number, `3/12`.
+
+Checked against ffmpeg/ffprobe, mutagen (mid3v2) and flac/metaflac:
+`test/data` holds files they wrote (`tool/make_test_data.dart`), and the
+files written here read the same in them (`flac -t` checks the FLAC audio,
+ffmpeg decodes the Ogg pages).
 
 ## Getting started
 
@@ -39,16 +58,16 @@ import 'package:fs_shim/fs_shim.dart';
 import 'package:tekartik_audio_tag/audio_tag.dart';
 
 Future<void> main() async {
-  var file = fileSystemIo.file('song.mp3');
+  var file = fileSystemIo.file('song.flac'); // or .mp3, .ogg, .opus
   var tags = await audioFileReadTags(file); // only the tags are read
-  print(tags.formatLabel); // ID3v2.3 + ID3v1
+  print(tags.formatLabel); // FLAC (ID3v2.3 + ID3v1 for an MP3 file)
   print(tags.getField(AudioTagField.title));
 
-  var tag = tags.toEditableTag()
+  var tag = tags.toEditableAudioTag() // of the format of the file
     ..setField(AudioTagField.album, 'Concerts 2026')
     ..setField(AudioTagField.comment, 'Recorded live')
     ..setFrontCover(
-      Id3PictureFrame(
+      AudioTagPicture(
         mimeType: 'image/jpeg',
         data: await fileSystemIo.file('cover.jpg').readAsBytes(),
       ),
@@ -65,7 +84,7 @@ Bytes only (the web, a picked file): `AudioFileTags.decode(bytes)` and
 ```sh
 dart run tekartik_audio_tag:audio_tag show song.mp3
 dart run tekartik_audio_tag:audio_tag set --album "Concerts 2026" \
-  --track 3/12 --cover cover.jpg *.mp3
+  --track 3/12 --cover cover.jpg *.mp3 *.flac
 # Tags from the names: "01 - Intro.mp3" gets track 1, title Intro
 dart run tekartik_audio_tag:audio_tag from-name -p "{track} - {title}" *.mp3
 # Names from the tags, -n shows them first without renaming

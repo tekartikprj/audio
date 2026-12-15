@@ -1,10 +1,10 @@
-// Shows and sets the tags of MP3 files, reads them from the file names,
+// Shows and sets the tags of MP3, FLAC and Ogg files, reads them from the file names,
 // renames the files after them.
 //
-//   dart run tekartik_audio_tag:audio_tag show <file.mp3>...
-//   dart run tekartik_audio_tag:audio_tag set --title "Title" --cover cover.jpg <file.mp3>...
-//   dart run tekartik_audio_tag:audio_tag from-name -p "{track} - {title}" <file.mp3>...
-//   dart run tekartik_audio_tag:audio_tag rename -p "{track} - {title}" <file.mp3>...
+//   dart run tekartik_audio_tag:audio_tag show <file>...
+//   dart run tekartik_audio_tag:audio_tag set --title "Title" --cover cover.jpg <file>...
+//   dart run tekartik_audio_tag:audio_tag from-name -p "{track} - {title}" <file>...
+//   dart run tekartik_audio_tag:audio_tag rename -p "{track} - {title}" <file>...
 import 'dart:io' as io;
 
 import 'package:args/args.dart';
@@ -95,12 +95,13 @@ Future<void> main(List<String> arguments) async {
 
 void _usage(ArgParser setParser, ArgParser patternParser) {
   io.stdout.writeln('''
-Shows and sets the tags of MP3 files (ID3v2, ID3v1).
+Shows and sets the tags of MP3 (ID3v2, ID3v1), FLAC and Ogg Vorbis or Opus
+files (Vorbis comment).
 
-audio_tag show <file.mp3>...
-audio_tag set [options] <file.mp3>...
-audio_tag from-name [-p pattern] [-n] <file.mp3>...
-audio_tag rename [-p pattern] [-n] <file.mp3>...
+audio_tag show <file>...
+audio_tag set [options] <file>...
+audio_tag from-name [-p pattern] [-n] <file>...
+audio_tag rename [-p pattern] [-n] <file>...
 
 set options:
 ${setParser.usage}
@@ -135,11 +136,25 @@ void _show(String path, AudioFileTags tags) {
       }
     }
   }
+  var vorbisComment = tags.vorbisComment;
+  if (vorbisComment != null) {
+    io.stdout.writeln('  vendor: ${vorbisComment.vendor}');
+    for (var value in vorbisComment.customValues) {
+      io.stdout.writeln('  ${value.name}=${value.value}');
+    }
+    for (var picture in vorbisComment.pictures) {
+      io.stdout.writeln('  $picture');
+    }
+  }
+  var error = tags.vorbisCommentError ?? tags.id3v2Error;
+  if (error != null) {
+    io.stdout.writeln('  error: ${error.message}');
+  }
 }
 
 Future<void> _set(FileSystem fs, File file, ArgResults options) async {
   var tags = await audioFileReadTags(file);
-  var tag = tags.toEditableTag();
+  var tag = tags.toEditableAudioTag();
   for (var field in AudioTagField.values) {
     var value = options.option(_optionName(field));
     if (value != null) {
@@ -156,7 +171,7 @@ Future<void> _set(FileSystem fs, File file, ArgResults options) async {
     if (mimeType != 'image/jpeg' && mimeType != 'image/png') {
       throw ArgumentError('$coverPath: not a JPEG or PNG image');
     }
-    tag.setFrontCover(Id3PictureFrame(mimeType: mimeType!, data: bytes));
+    tag.setFrontCover(AudioTagPicture(mimeType: mimeType!, data: bytes));
   }
   await audioFileWriteTag(file, tag);
 }
@@ -178,7 +193,7 @@ Future<void> _fromName(
   if (dryRun) {
     return;
   }
-  var tag = (await audioFileReadTags(file)).toEditableTag();
+  var tag = (await audioFileReadTags(file)).toEditableAudioTag();
   fields.forEach(tag.setField);
   await audioFileWriteTag(file, tag);
 }

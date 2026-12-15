@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'audio_tag.dart';
 import 'audio_tag_field.dart';
 import 'id3_bytes.dart';
 import 'id3_frame.dart';
@@ -10,12 +11,9 @@ const id3DefaultPadding = 1024;
 
 /// A tag that cannot be read (an unknown version, a compressed ID3v2.2
 /// tag).
-class Id3Exception implements Exception {
-  /// What is wrong.
-  final String message;
-
+class Id3Exception extends AudioTagException {
   /// An exception explained by [message].
-  Id3Exception(this.message);
+  Id3Exception(super.message);
 
   @override
   String toString() => 'Id3Exception: $message';
@@ -106,7 +104,7 @@ bool _isFrameId(List<int> bytes, int offset, int length) {
 /// [frames] directly), written with [encode]. A tag read keeps its version
 /// (2.3 or 2.4; a 2.2 tag is written as 2.3) and the frames this package does
 /// not understand.
-class Id3Tag {
+class Id3Tag implements AudioTag {
   /// The size of the tag header (and of the footer of an ID3v2.4 tag).
   static const headerSize = 10;
 
@@ -122,6 +120,7 @@ class Id3Tag {
     : frames = frames ?? <Id3Frame>[];
 
   /// A copy whose frame list can change without changing this one.
+  @override
   Id3Tag copy() => Id3Tag(version: version, frames: [...frames]);
 
   /// The whole size of the tag at the start of [header] (its first 10 bytes
@@ -570,6 +569,7 @@ class Id3Tag {
       frame is Id3UserTextFrame && frame.description.toLowerCase() == 'comment';
 
   /// The value of [field] as text, null when absent or empty.
+  @override
   String? getField(AudioTagField field) {
     switch (field) {
       case AudioTagField.year:
@@ -616,6 +616,7 @@ class Id3Tag {
   /// The year goes to `TDRC` in an ID3v2.4 tag, `TYER` (4 digits) otherwise;
   /// the comment (a `COMM` frame) keeps the language of the comment it
   /// replaces and replaces a `TXXX` `comment` frame (written by ffmpeg).
+  @override
   void setField(AudioTagField field, String? value) {
     switch (field) {
       case AudioTagField.year:
@@ -724,12 +725,29 @@ class Id3Tag {
     );
   }
 
+  /// The user text frames (`TXXX`) as custom values, the comment ffmpeg
+  /// writes (`comment`, the [AudioTagField.comment]) left out.
+  @override
+  List<AudioTagCustomValue> get customValues => [
+    for (var frame in userTexts)
+      if (!_isUserComment(frame)) (name: frame.description, value: frame.value),
+  ];
+
+  /// The value of the user text frame (`TXXX`) [name] (see [getUserText]).
+  @override
+  String? getCustomValue(String name) => getUserText(name);
+
+  /// Sets the user text frame (`TXXX`) [name] (see [setUserText]).
+  @override
+  void setCustomValue(String name, String? value) => setUserText(name, value);
+
   /// The attached pictures.
   List<Id3PictureFrame> get pictures =>
       frames.whereType<Id3PictureFrame>().toList();
 
   /// The picture players show: the first front cover, else the first
   /// picture.
+  @override
   Id3PictureFrame? get frontCover {
     var pictures = this.pictures;
     for (var picture in pictures) {
@@ -741,9 +759,21 @@ class Id3Tag {
   }
 
   /// Replaces the picture [frontCover] answers by [picture] (added when there
-  /// is none); a null [picture] removes it.
-  void setFrontCover(Id3PictureFrame? picture) {
+  /// is none); a null [picture] removes it. A picture of another format
+  /// becomes an [Id3PictureFrame].
+  @override
+  void setFrontCover(AudioTagPicture? picture) {
     var current = frontCover;
-    _replace((frame) => identical(frame, current), picture);
+    _replace(
+      (frame) => identical(frame, current),
+      picture == null || picture is Id3PictureFrame
+          ? picture as Id3PictureFrame?
+          : Id3PictureFrame(
+              mimeType: picture.mimeType,
+              pictureType: picture.pictureType,
+              description: picture.description,
+              data: picture.data,
+            ),
+    );
   }
 }

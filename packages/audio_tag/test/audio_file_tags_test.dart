@@ -246,6 +246,59 @@ void main() {
     });
   });
 
+  group('FLAC and Ogg files', () {
+    late FileSystem fs;
+    setUp(() => fs = newFileSystemMemory());
+
+    Future<File> copyIn(String name) async {
+      var file = fs.file('/music/$name');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(await dataFile(name).readAsBytes());
+      return file;
+    }
+
+    test('format from the content, extensions', () async {
+      for (var (name, format) in [
+        ('flac.flac', AudioFileFormat.flac),
+        ('ffmpeg_vorbis.ogg', AudioFileFormat.oggVorbis),
+        ('ffmpeg.opus', AudioFileFormat.oggOpus),
+        ('ffmpeg_v23.mp3', AudioFileFormat.mp3),
+      ]) {
+        expect(audioFileFormatOf(await dataFile(name).readAsBytes()), format);
+        expect(audioFileHasExtension(name.toUpperCase()), isTrue);
+      }
+      expect(audioFileHasExtension('cover.png'), isFalse);
+    });
+
+    test('write in place, read back the tags only', () async {
+      var file = await copyIn('flac.flac');
+      var cover = Uint8List(100000)
+        ..setAll(0, await dataFile('cover.png').readAsBytes());
+      var tag = (await audioFileReadTags(file)).toEditableAudioTag()
+        ..setField(AudioTagField.year, '2026')
+        ..setFrontCover(AudioTagPicture(mimeType: 'image/png', data: cover));
+      var written = await audioFileWriteTag(file, tag);
+      expect(written.getField(AudioTagField.year), '2026');
+      // The cover ends past the first 64 KB read: read further.
+      var tags = await audioFileReadTags(file);
+      expect(tags.vorbisCommentError, isNull);
+      expect(tags.frontCover!.data, cover);
+      expect(tags.getField(AudioTagField.artist), 'Alice; Bob');
+      expect(await fs.file('/music/flac.flac.tagging').exists(), isFalse);
+    });
+
+    test('Ogg: whole bytes and the file read the same', () async {
+      for (var name in ['ffmpeg_vorbis.ogg', 'ffmpeg.opus']) {
+        var file = await copyIn(name);
+        var tags = await audioFileReadTags(file);
+        var whole = AudioFileTags.decode(await file.readAsBytes());
+        expect(tags.format, whole.format);
+        expect(fieldsOf(tags), fieldsOf(whole));
+        expect(tags.vorbisComment!.vendor, whole.vorbisComment!.vendor);
+      }
+    });
+  });
+
   group('Id3v1Tag', () {
     test('encode, decode, cut fields', () {
       var tag = Id3v1Tag(
