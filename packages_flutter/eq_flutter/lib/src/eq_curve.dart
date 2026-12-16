@@ -29,6 +29,11 @@ double eqCurveFrequency(double x, double width) =>
 double eqCurveY(double db, double height) =>
     height / 2 - db / eqCurveMaxDb * height / 2;
 
+/// The gain (dB) at [y] (0 at the top) in [height], the inverse of
+/// [eqCurveY].
+double eqCurveDb(double y, double height) =>
+    (height / 2 - y) / (height / 2) * eqCurveMaxDb;
+
 /// The Q range of the curve's gestures and of the band rows' sliders.
 const eqCurveMinQ = 0.1;
 
@@ -41,7 +46,7 @@ const eqCurveQDoublingPixels = 60.0;
 /// What the curve's gestures do, for a hint next to it.
 const eqCurveGesturesHint =
     'Drag a handle: frequency and gain · Scroll over it, or Alt (Ctrl) + '
-    'drag up and down: Q';
+    'drag up and down: Q · Double-click: add a band';
 
 /// A spectrum drawn behind the curve (a real time analyzer): [levels]
 /// (dBFS) at [frequencies], from [minDb] at the bottom to [maxDb] at the
@@ -71,18 +76,23 @@ class EqCurveSpectrum {
 /// The response curve of a preset (preamp included) with a handle per
 /// enabled band: drag a handle (frequency and gain); scroll over it, or
 /// drag it with Alt or Ctrl held, up to narrow and down to widen (Q, as
-/// the usual parametric equalizers do).
+/// the usual parametric equalizers do); double-click (double tap) away
+/// from the handles to add a peaking band there, its handle under the
+/// click, or on a handle to pick its band.
 class EqCurveView extends StatefulWidget {
   /// The preset shown.
   final EqPreset preset;
 
-  /// Called with the preset changed by a drag or a scroll (null: read only).
+  /// Called with the preset changed by a drag, a scroll or a double click
+  /// (null: read only, no gesture changes it).
   final ValueChanged<EqPreset>? onChanged;
 
   /// The band selected (highlighted), null when none.
   final int? selectedBand;
 
-  /// Called when a handle is picked.
+  /// Called with the index of a band when its handle is picked (a drag, a
+  /// double click on it) and when a double click adds it: then right
+  /// after [onChanged], with the index of the new band, the last.
   final ValueChanged<int>? onSelectBand;
 
   /// The spectrum behind the curve (the RTA), none when null.
@@ -219,6 +229,34 @@ class _EqCurveViewState extends State<EqCurveView> {
     widget.onChanged?.call(widget.preset.copyWith(bands: bands));
   }
 
+  // Where the second press of a double click went down.
+  Offset? _doubleTapAt;
+
+  /// A double click at [position]: on a handle, that band picked; anywhere
+  /// else, a peaking band added at its frequency, with the gain that puts
+  /// its handle (on the curve of the bands) where the click was, picked.
+  void _addBandAt(Offset position, Size size) {
+    var index = _hit(position, size);
+    if (index != null) {
+      widget.onSelectBand?.call(index);
+      return;
+    }
+    var preset = widget.preset;
+    var frequency = eqCurveFrequency(position.dx, size.width).roundToDouble();
+    // A peaking band adds its whole gain at its own frequency.
+    var curveDb = EqChain.fromPreset(
+      preset.copyWith(preamp: 0),
+      48000,
+    ).gainDbAt(frequency);
+    var gain = (eqCurveDb(position.dy, size.height) - curveDb).clamp(
+      -eqCurveMaxDb,
+      eqCurveMaxDb,
+    );
+    var band = EqBand.peaking(frequency, (gain * 10).round() / 10);
+    widget.onChanged?.call(preset.copyWith(bands: [...preset.bands, band]));
+    widget.onSelectBand?.call(preset.bands.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     var scheme = Theme.of(context).colorScheme;
@@ -287,6 +325,19 @@ class _EqCurveViewState extends State<EqCurveView> {
               );
             },
             onPanEnd: (_) => setState(() => _dragged = null),
+            // Read only: no double click waiting in the gesture arena.
+            onDoubleTapDown: widget.onChanged == null
+                ? null
+                : (details) => _doubleTapAt = details.localPosition,
+            onDoubleTap: widget.onChanged == null
+                ? null
+                : () {
+                    var at = _doubleTapAt;
+                    _doubleTapAt = null;
+                    if (at != null) {
+                      _addBandAt(at, size);
+                    }
+                  },
             child: CustomPaint(
               size: size,
               painter: _EqCurvePainter(

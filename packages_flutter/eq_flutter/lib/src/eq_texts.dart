@@ -51,7 +51,7 @@ class EqTexts {
     this.addBand = 'Add band',
     this.gesturesHint =
         'Drag a handle: frequency and gain · Scroll over it, or Alt (Ctrl) + '
-        'drag up and down: Q',
+        'drag up and down: Q · Double-click: add a band',
     this.decimal = '.',
   });
 
@@ -75,7 +75,8 @@ class EqTexts {
     addBand: 'Ajouter une bande',
     gesturesHint:
         'Glisser une poignée : fréquence et gain · Molette dessus, ou Alt '
-        '(Ctrl) + glisser vers le haut ou le bas : Q',
+        '(Ctrl) + glisser vers le haut ou le bas : Q · Double-clic : ajouter '
+        'une bande',
     decimal: ',',
   );
 

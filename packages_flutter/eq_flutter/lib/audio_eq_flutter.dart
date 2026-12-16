@@ -9,6 +9,7 @@ export 'src/eq_curve.dart'
     show
         EqCurveSpectrum,
         EqCurveView,
+        eqCurveDb,
         eqCurveFrequency,
         eqCurveGesturesHint,
         eqCurveMaxDb,

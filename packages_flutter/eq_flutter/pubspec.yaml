@@ -2,8 +2,9 @@ name: tekartik_audio_eq_flutter
 version: 0.1.0
 description: >-
   Flutter widgets of tekartik_audio_eq: the response curve of a preset with
-  a handle per band (drag: frequency and gain; scroll or Alt + drag: Q), a
-  row per band (type, frequency, gain, Q), and a preset editor (curve,
+  a handle per band (drag: frequency and gain; scroll or Alt + drag: Q;
+  double click: a band added there), a row per band (type, frequency, gain,
+  Q), and a preset editor (curve,
   preamp with its automatic value, bands), in English and French.
 publish_to: none
 environment:
