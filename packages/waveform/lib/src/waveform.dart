@@ -189,7 +189,8 @@ class AudioWaveform {
 
   /// What to draw in [count] columns from frame [start] to [end] (the
   /// whole sound by default), of [channel] (every channel together when
-  /// null): each column the blocks it covers merged, the block it falls in
+  /// null): each column the blocks it covers merged (the lowest and highest
+  /// of them, the RMS over the column's frames), the block it falls in
   /// when narrower than a block, [AudioWaveformColumn.silent] past the end.
   List<AudioWaveformColumn> columns(
     int count, {
@@ -219,18 +220,28 @@ class AudioWaveform {
       }
       var low = double.infinity;
       var high = double.negativeInfinity;
+      // The mean of the squares over the column's frames: each block's
+      // weighs the frames it has in the column (a part at either edge, a
+      // short last block).
       var squares = 0.0;
-      var n = 0;
-      for (var lane in lanes) {
-        for (var block = firstBlock; block <= lastBlock; block++) {
+      var weights = 0.0;
+      for (var block = firstBlock; block <= lastBlock; block++) {
+        var blockStart = block * blockFrames;
+        var blockEnd = min(blockStart + blockFrames, frames);
+        var weight = max(0.0, min(to, blockEnd) - max(from, blockStart));
+        for (var lane in lanes) {
           low = min(low, mins[lane][block]);
           high = max(high, maxs[lane][block]);
           var rms = rmss[lane][block];
-          squares += rms * rms;
-          n++;
+          squares += rms * rms * weight;
+          weights += weight;
         }
       }
-      return AudioWaveformColumn(low, high, sqrt(squares / n));
+      return AudioWaveformColumn(
+        low,
+        high,
+        weights > 0 ? sqrt(squares / weights) : 0,
+      );
     });
   }
 

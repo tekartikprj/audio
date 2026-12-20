@@ -101,6 +101,30 @@ void main() {
       expect(waveform.timeOf(750), const Duration(milliseconds: 750));
     });
 
+    test('columns: the RMS weighs the frames of each block, a short last '
+        'one', () {
+      // 2560 frames: blocks of 1024, 1024, then 512.
+      var source = AudioWaveform(
+        sampleRate: 48000,
+        channels: 1,
+        frames: 2560,
+        blockFrames: 1024,
+        mins: [
+          _f([-0.3, -0.3, -0.9]),
+        ],
+        maxs: [
+          _f([0.3, 0.3, 0.9]),
+        ],
+        rmss: [
+          _f([0.3, 0.3, 0.9]),
+        ],
+      );
+      // (0.09 * 1024 + 0.09 * 1024 + 0.81 * 512) / 2560, not their mean.
+      expect(source.columns(1).single.rms, closeTo(sqrt(599.04 / 2560), 1e-6));
+      // A column inside a block: that block's RMS.
+      expect(source.columns(10)[9].rms, closeTo(0.9, 1e-6));
+    });
+
     test('JSON: the duration, the values back, the meta', () {
       var json = waveform.withMeta({'size': 1234}).toJson();
       expect(json['format'], audioWaveformJsonFormat);
@@ -201,6 +225,41 @@ void main() {
         ]);
       },
     );
+
+    test('a block over parts of the source blocks: the RMS by frames', () {
+      // 3072 frames in 3 blocks of 1024; 2 preview blocks of 1536 frames:
+      // the first one is block 0 and half of block 1.
+      var source = AudioWaveform(
+        sampleRate: 48000,
+        channels: 1,
+        frames: 3072,
+        blockFrames: 1024,
+        mins: [
+          _f([0, -0.6, 0]),
+        ],
+        maxs: [
+          _f([0, 0.6, 0]),
+        ],
+        rmss: [
+          _f([0, 0.6, 0]),
+        ],
+      );
+      var preview = source.preview(blocks: 2);
+      expect(preview.blockFrames, 1536);
+      // (0 * 1024 + 0.36 * 512) / 1536 = 0.12 (the mean would be 0.18).
+      expect(preview.rmss.single, [
+        closeTo(sqrt(0.12), 1e-6),
+        closeTo(sqrt(0.12), 1e-6),
+      ]);
+      // The envelope still covers every block it touches.
+      expect(preview.maxs.single, [closeTo(0.6, 1e-6), closeTo(0.6, 1e-6)]);
+    });
+
+    test('blocks under 1: an ArgumentError', () {
+      var source = _syntheticWaveform(seconds: 1, channels: 1);
+      expect(() => source.preview(blocks: 0), throwsArgumentError);
+      expect(() => source.preview(blocks: -1), throwsArgumentError);
+    });
 
     test('never finer than the source; meta kept', () {
       var source = _syntheticWaveform(seconds: 1, channels: 1); // 47 blocks
