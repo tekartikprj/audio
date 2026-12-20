@@ -234,6 +234,36 @@ class AudioWaveform {
     });
   }
 
+  /// A copy of at most [blocks] blocks over the whole sound, its channels
+  /// merged (one channel: the lowest and highest sample of all of them): what
+  /// a mini player draws, 800 blocks in about 6 KB of JSON where a 4 minute
+  /// stereo sound is 180 KB. Never finer than this waveform; [frames],
+  /// [sampleRate] and [meta] are kept.
+  AudioWaveform preview({int blocks = 800}) {
+    if (blocks < 1) {
+      throw ArgumentError.value(blocks, 'blocks', '1 at least');
+    }
+    var previewBlockFrames = max(blockFrames, (frames / blocks).ceil());
+    var count = (frames / previewBlockFrames).ceil();
+    var columns = this.columns(count, end: count * previewBlockFrames);
+    return AudioWaveform(
+      sampleRate: sampleRate,
+      channels: 1,
+      frames: frames,
+      blockFrames: previewBlockFrames,
+      mins: [
+        Float32List.fromList([for (var c in columns) c.min]),
+      ],
+      maxs: [
+        Float32List.fromList([for (var c in columns) c.max]),
+      ],
+      rmss: [
+        Float32List.fromList([for (var c in columns) c.rms]),
+      ],
+      meta: meta,
+    );
+  }
+
   /// The JSON form: the format, its version, the sound (`sampleRate`,
   /// `channels`, `frames`, `durationMs`), `blockFrames`, then per channel
   /// the values of the blocks as 16 bit little endian integers in base64

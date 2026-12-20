@@ -153,4 +153,99 @@ void main() {
       expect(fromWav.meta['name'], 'a.wav');
     });
   });
+
+  group('preview', () {
+    test('800 blocks at most, channels merged, the sound unchanged', () {
+      // 4 min stereo at 48 kHz, 1024-frame blocks (11250), random values.
+      var source = _syntheticWaveform(seconds: 240, channels: 2);
+      var preview = source.preview();
+      expect(preview.channels, 1);
+      expect(preview.blockCount, lessThanOrEqualTo(800));
+      expect(preview.blockFrames, (source.frames / 800).ceil());
+      expect(preview.frames, source.frames);
+      expect(preview.sampleRate, source.sampleRate);
+      expect(preview.duration, source.duration);
+      expect(preview.peak, source.peak);
+      expect(preview.toJsonText().length, lessThan(7000));
+    });
+
+    test(
+      'a block: the lowest and highest of the channels and blocks it covers',
+      () {
+        // 2 channels, 4 blocks of 1024 frames (4096 frames).
+        var source = AudioWaveform(
+          sampleRate: 48000,
+          channels: 2,
+          frames: 4096,
+          blockFrames: 1024,
+          mins: [
+            _f([-0.1, -0.5, -0.2, -0.3]),
+            _f([-0.4, -0.1, -0.1, -0.6]),
+          ],
+          maxs: [
+            _f([0.2, 0.1, 0.4, 0.3]),
+            _f([0.1, 0.3, 0.2, 0.5]),
+          ],
+          rmss: [
+            _f([0.1, 0.2, 0.3, 0.4]),
+            _f([0.2, 0.2, 0.1, 0.1]),
+          ],
+        );
+        var preview = source.preview(blocks: 2);
+        expect(preview.blockFrames, 2048);
+        expect(preview.mins.single, [closeTo(-0.5, 1e-6), closeTo(-0.6, 1e-6)]);
+        expect(preview.maxs.single, [closeTo(0.3, 1e-6), closeTo(0.5, 1e-6)]);
+        expect(preview.rmss.single, [
+          closeTo(sqrt(0.0325), 1e-6),
+          closeTo(sqrt(0.0675), 1e-6),
+        ]);
+      },
+    );
+
+    test('never finer than the source; meta kept', () {
+      var source = _syntheticWaveform(seconds: 1, channels: 1); // 47 blocks
+      var preview = source.withMeta({'title': 'x'}).preview();
+      expect(preview.blockFrames, source.blockFrames);
+      expect(preview.blockCount, source.blockCount);
+      expect(preview.meta, {'title': 'x'});
+    });
+
+    test('an empty sound: an empty preview', () {
+      var preview = AudioWaveform.empty(
+        sampleRate: 48000,
+        channels: 2,
+      ).preview();
+      expect([preview.channels, preview.blockCount, preview.frames], [1, 0, 0]);
+    });
+  });
+}
+
+Float32List _f(List<double> values) => Float32List.fromList(values);
+
+/// A waveform of [seconds] at 48 kHz with random blocks (no samples: fast).
+AudioWaveform _syntheticWaveform({
+  required int seconds,
+  required int channels,
+  int blockFrames = 1024,
+}) {
+  var random = Random(1);
+  var frames = seconds * 48000;
+  var blocks = (frames / blockFrames).ceil();
+  Float32List values(double Function() next) =>
+      Float32List.fromList([for (var i = 0; i < blocks; i++) next()]);
+  return AudioWaveform(
+    sampleRate: 48000,
+    channels: channels,
+    frames: frames,
+    blockFrames: blockFrames,
+    mins: [
+      for (var c = 0; c < channels; c++) values(() => -random.nextDouble()),
+    ],
+    maxs: [
+      for (var c = 0; c < channels; c++) values(() => random.nextDouble()),
+    ],
+    rmss: [
+      for (var c = 0; c < channels; c++) values(() => random.nextDouble() / 2),
+    ],
+  );
 }

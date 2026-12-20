@@ -57,10 +57,22 @@ Future<void> main() async {
   fine), `build` at any time.
 * `AudioWaveform`: `duration`, `peak`, `columns(count, start:, end:,
   channel:)` (each column the blocks it covers merged; every channel
-  together when `channel` is null), `frameAt` / `timeOf`, `toJson` /
+  together when `channel` is null), `frameAt` / `timeOf`, `preview`, `toJson` /
   `fromJson`, `meta` (the app's own values, kept in the JSON).
 * `audioWaveformFromWav(stream)`: the waveform of a WAV byte stream
   (`tekartik_wav` `wavSampleChunks`).
+
+## Previews
+
+A summary of the default blocks is too much per row of a feed (180 KB of
+JSON for a 4 minute stereo song). `preview()` gives a coarse copy over the
+whole sound, its channels merged, of 800 blocks by default: about 6 KB of
+JSON, enough to draw a track a few hundred pixels wide.
+
+```dart
+var small = waveform.preview(); // or preview(blocks: 400)
+await File('song.preview.json').writeAsString(small.toJsonText());
+```
 
 ## Common mistakes
 
