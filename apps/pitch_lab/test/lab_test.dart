@@ -99,6 +99,44 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('a low E alone: the B and the high E dimmed', (tester) async {
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var microphone = AudioInputPush();
+    var controller = PitchLabController(microphone: microphone);
+    await tester.pumpWidget(PitchLabApp(controller: controller));
+    await tester.tap(find.byKey(const ValueKey('view_strings')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pitch_start')));
+    await tester.pump();
+    await tester.pump();
+    var string = labSounds.firstWhere((sound) => sound.id == 'guitar_e2');
+    // Its first second: its harmonics fade before it does.
+    await _hear(
+      tester,
+      microphone,
+      Float32List.sublistView(string.build(44100), 0, 44100),
+    );
+    var strings = tester
+        .widget<PitchStringsView>(find.byType(PitchStringsView))
+        .strings;
+    expect(strings.first.overtone, isFalse);
+    expect(strings.first.cents, closeTo(-8, 2));
+    // Its third and fourth harmonics, 8 cents flat as it is.
+    for (var index in [4, 5]) {
+      expect(strings[index].overtone, isTrue, reason: strings[index].name);
+      expect(strings[index].cents, closeTo(-8, 4));
+    }
+    for (var index in [1, 2, 3]) {
+      expect(strings[index].cents, isNull, reason: strings[index].name);
+    }
+    await tester.tap(find.byKey(const ValueKey('pitch_stop')));
+    await tester.pump();
+    await tester.pump();
+    controller.dispose();
+  });
+
   test('a file that is not a WAV keeps the source and the listening', () async {
     var controller = PitchLabController(microphone: AudioInputPush());
     var listening = controller.listening;

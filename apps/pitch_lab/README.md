@@ -5,8 +5,10 @@ The microphone, test sounds or a WAV file analyzed by every
 
 - **Note**: the note, a needle, its cents and frequency, how steady (a lock
   once settled);
-- **Strings**: the strings of an instrument (guitar, bass, ukulele, violin...)
-  and the notes found by harmonic peeling;
+- **Strings**: the strings of an instrument (guitar, bass, ukulele, violin...),
+  dimmed with a hollow mark when it is almost in tune with a lower string or
+  not played (its harmonics cannot tell), and the notes found by harmonic
+  peeling;
 - **Reeds**: the reeds of an accordion note (musette, violin registers),
   their cents and how fast they beat;
 - **Notes**: the notes played, their share of the sound;

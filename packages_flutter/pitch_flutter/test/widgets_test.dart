@@ -83,6 +83,46 @@ void main() {
       expect(find.text('–'), findsOneWidget);
     });
 
+    testWidgets('strings: an overtone dimmed with its cents', (tester) async {
+      Future<(double, CustomPainter)> pumpString({
+        double? cents,
+        bool overtone = false,
+      }) async {
+        await _pump(
+          tester,
+          PitchStringsView(
+            strings: [
+              PitchStringState(
+                'B3',
+                cents: cents,
+                stable: true,
+                overtone: overtone,
+              ),
+            ],
+          ),
+        );
+        Finder inRow(Type type) => find.descendant(
+          of: find.byKey(const ValueKey('pitch_string_0')),
+          matching: find.byType(type),
+        );
+        return (
+          tester.widget<Opacity>(inRow(Opacity)).opacity,
+          tester.widget<CustomPaint>(inRow(CustomPaint)).painter!,
+        );
+      }
+
+      var (silent, _) = await pumpString();
+      var (sounding, painter) = await pumpString(cents: 3);
+      expect(sounding, 1);
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      var (overtone, hollow) = await pumpString(cents: 3, overtone: true);
+      expect(overtone, inExclusiveRange(silent, sounding));
+      expect(find.text('+3'), findsOneWidget);
+      // Never settled, its mark drawn again.
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      expect(hollow.shouldRepaint(painter), isTrue);
+    });
+
     testWidgets('strings repaint on a new range or zone in tune', (
       tester,
     ) async {

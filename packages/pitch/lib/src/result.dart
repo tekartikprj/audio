@@ -135,13 +135,21 @@ class PitchTarget {
   /// does not sound is low (dim it rather than show its cents).
   final double level;
 
+  /// True when the harmonics of lower strings that sound account for it
+  /// (the third harmonic of the low E of a guitar is its B, the fourth its
+  /// high E): it is silent, or it sounds within a few cents of them. Its
+  /// [frequency] is then theirs as much as its own.
+  final bool overtone;
+
   /// The [frequency] found for [target] (Hz), [clarity] 0 to 1, [level]
-  /// relative to the loudest target.
+  /// relative to the loudest target, [overtone] when lower strings account
+  /// for it.
   const PitchTarget(
     this.target,
     this.frequency, {
     this.clarity = 0,
     this.level = 0,
+    this.overtone = false,
   });
 
   /// The target of a JSON form made by [toJson].
@@ -150,15 +158,24 @@ class PitchTarget {
     _doubleOrNull(json['frequency']),
     clarity: _double(json['clarity']),
     level: _doubleOrNull(json['level']) ?? 0,
+    overtone: json['overtone'] == true,
   );
 
   /// True when a frequency was found.
   bool get found => frequency != null;
 
-  /// True when it sounds: found, at least [minLevel] of the loudest target
-  /// and [minClarity] clear.
-  bool sounds({double minLevel = 0.1, double minClarity = 0.1}) =>
-      found && level >= minLevel && clarity >= minClarity;
+  /// True when it sounds: found, at least [minLevel] of the loudest target,
+  /// [minClarity] clear, and not the [PitchTarget.overtone] of lower strings
+  /// (unless [overtone] is true: it may sound).
+  bool sounds({
+    double minLevel = 0.1,
+    double minClarity = 0.1,
+    bool overtone = false,
+  }) =>
+      found &&
+      level >= minLevel &&
+      clarity >= minClarity &&
+      (overtone || !this.overtone);
 
   /// The cents from the target to the frequency found (positive when
   /// sharp), null when none.
@@ -173,6 +190,7 @@ class PitchTarget {
     'frequency': frequency,
     'clarity': clarity,
     'level': level,
+    if (overtone) 'overtone': true,
   };
 
   @override
@@ -180,7 +198,7 @@ class PitchTarget {
       'PitchTarget(${target.toStringAsFixed(2)} Hz: '
       '${frequency == null ? 'none' : '${cents!.toStringAsFixed(1)} cents'}'
       ', clarity ${clarity.toStringAsFixed(2)}, '
-      'level ${level.toStringAsFixed(2)})';
+      'level ${level.toStringAsFixed(2)}${overtone ? ', overtone' : ''})';
 }
 
 /// The targets of a tuning pass, in the order asked.

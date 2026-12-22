@@ -142,28 +142,69 @@ class PitchSmoother {
 }
 
 /// One [PitchSmoother] per target (the strings of an instrument).
+///
+/// A string the lower ones account for ([PitchTarget.overtone]) goes on
+/// counting when enough of its last readings were its own: a string brought
+/// in tune with them stays shown, one that was not played is not. The others
+/// are in [overtones], to show apart (dimmed): almost in tune with the lower
+/// strings, or silent.
 class PitchSmootherBank {
   /// The smoothers, one per target.
   final List<PitchSmoother> smoothers;
 
-  /// [count] smoothers with the settings of [PitchSmoother].
+  /// The seconds of readings that tell whether a string sounds when some of
+  /// them are overtones of lower strings.
+  final double overtoneSeconds;
+
+  /// The share of these readings, 0 to 1, that must be its own.
+  final double minOwn;
+
+  final List<List<({double time, bool own})>> _heard;
+
+  /// The strings heard, their own sound or an overtone.
+  final List<PitchSmoother> _any;
+
+  /// The readings steadied of the strings heard only as overtones of lower
+  /// ones ([PitchTarget.overtone]) at the last [add], one per target: null
+  /// when the string sounds (its reading is returned by [add]) or when
+  /// nothing is heard there.
+  List<PitchReading?> get overtones => [
+    for (var (index, smoother) in smoothers.indexed)
+      if (smoother.reading == null) _any[index].reading else null,
+  ];
+
+  /// [count] smoothers with the settings of [PitchSmoother], a string
+  /// counting while [minOwn] of its readings of the last [overtoneSeconds]
+  /// are its own.
   PitchSmootherBank(
     int count, {
     double maxWindowSeconds = 1,
     double alpha = 0.25,
     double minClarity = 0.2,
-  }) : smoothers = List.generate(
-         count,
-         (_) => PitchSmoother(
-           maxWindowSeconds: maxWindowSeconds,
-           alpha: alpha,
-           minClarity: minClarity,
-         ),
-       );
+    this.overtoneSeconds = 2,
+    this.minOwn = 0.25,
+  }) : _heard = List.generate(count, (_) => []),
+       _any = _smoothers(count, maxWindowSeconds, alpha, minClarity),
+       smoothers = _smoothers(count, maxWindowSeconds, alpha, minClarity);
+
+  static List<PitchSmoother> _smoothers(
+    int count,
+    double maxWindowSeconds,
+    double alpha,
+    double minClarity,
+  ) => List.generate(
+    count,
+    (_) => PitchSmoother(
+      maxWindowSeconds: maxWindowSeconds,
+      alpha: alpha,
+      minClarity: minClarity,
+    ),
+  );
 
   /// Adds the reading of each target of [targets] (in order) at [time] in
   /// seconds, a target counting only when it sounds (at least [minLevel]
-  /// of the loudest one); returns the readings steadied.
+  /// of the loudest one); returns the readings steadied, null for a string
+  /// that does not sound (or not surely: see [overtones]).
   List<PitchReading?> add(
     PitchTargets? targets,
     double time, {
@@ -174,19 +215,35 @@ class PitchSmootherBank {
         var target = targets != null && index < targets.targets.length
             ? targets.targets[index]
             : null;
-        var sounds = target != null && target.level >= minLevel;
-        return smoother.add(
-          sounds ? target.frequency : null,
-          sounds ? target.clarity : 0,
-          time,
-        );
+        var heard =
+            target != null &&
+                target.level >= minLevel &&
+                target.clarity >= smoother.minClarity
+            ? target
+            : null;
+        _any[index].add(heard?.frequency, heard?.clarity ?? 0, time);
+        var own = heard != null && _own(index, heard, time) ? heard : null;
+        return smoother.add(own?.frequency, own?.clarity ?? 0, time);
       }(),
   ];
 
+  /// True when enough of the last readings of the string [index] are its
+  /// own, [target] at [time] included.
+  bool _own(int index, PitchTarget target, double time) {
+    var heard = _heard[index]
+      ..removeWhere((reading) => reading.time < time - overtoneSeconds)
+      ..add((time: time, own: !target.overtone));
+    var own = heard.where((reading) => reading.own).length;
+    return own > 0 && own >= minOwn * heard.length;
+  }
+
   /// Forgets the readings.
   void reset() {
-    for (var smoother in smoothers) {
+    for (var smoother in smoothers.followedBy(_any)) {
       smoother.reset();
+    }
+    for (var heard in _heard) {
+      heard.clear();
     }
   }
 }

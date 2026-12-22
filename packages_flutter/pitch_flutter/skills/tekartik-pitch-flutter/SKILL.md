@@ -43,11 +43,13 @@ description: >-
   `AudioLevelColors.of`) or `colors:`: `PitchListeningControl(listening:,
   intro:, child:, labels:)` (pass translated `PitchListeningLabels`),
   `PitchGauge(cents:)`, `PitchReedsView(reeds:, beatsLabel:)`,
-  `PitchStringsView(strings: [PitchStringState(name, cents:, stable:)])`
-  (dimmed when `cents` is null), plus the level widgets re-exported from
+  `PitchStringsView(strings: [PitchStringState(name, cents:, stable:,
+  overtone:)])` (dimmed when `cents` is null; dimmed with a hollow mark when
+  `overtone`), plus the level widgets re-exported from
   `tekartik_audio_input_flutter` (`AudioLevelBar`, `AudioLevelMic`).
 * Steady what is shown: `PitchSmoother` / `PitchReading.stable()` for a
-  note, `PitchSmootherBank` with `PitchTarget.sounds()` for strings,
+  note, `PitchSmootherBank` for strings (`add` returns those that sound, its
+  `overtones` those to pass as `overtone: true`),
   `PitchReedsTracker` for reeds.
 * Widget tests: drive it with `AudioInputPush` and pump twice after a push
   (the step, then the rebuild). Do not `await` a

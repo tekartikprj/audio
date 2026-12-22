@@ -356,23 +356,32 @@ class _StringsView extends StatelessWidget {
         const SizedBox(height: 8),
         ValueListenableBuilder<List<PitchReading?>>(
           valueListenable: controller.strings,
-          builder: (context, readings, _) => PitchStringsView(
-            strings: [
-              for (var (index, name) in tuning.noteNames.indexed)
-                () {
-                  var reading = index < readings.length
-                      ? readings[index]
-                      : null;
-                  return PitchStringState(
-                    name,
-                    cents: reading == null
-                        ? null
-                        : pitchCents(targets[index], reading.frequency),
-                    stable: reading?.stable() ?? false,
-                  );
-                }(),
-            ],
-          ),
+          builder: (context, readings, _) {
+            var overtones = controller.stringOvertones;
+            return PitchStringsView(
+              strings: [
+                for (var (index, name) in tuning.noteNames.indexed)
+                  () {
+                    var sounding = readings.elementAtOrNull(index);
+                    var reading = sounding ?? overtones.elementAtOrNull(index);
+                    return PitchStringState(
+                      name,
+                      cents: reading == null
+                          ? null
+                          : pitchCents(targets[index], reading.frequency),
+                      stable: sounding?.stable() ?? false,
+                      overtone: sounding == null && reading != null,
+                    );
+                  }(),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Dimmed with a hollow mark: almost in tune with a lower string, '
+          'or not played',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
         ValueListenableBuilder<PitchStep?>(

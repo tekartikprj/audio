@@ -80,6 +80,44 @@ void main() {
       expect(bank.smoothers.first.frequency, isNull);
     });
 
+    test('an overtone counts while the string was heard on its own', () {
+      PitchTargets heard({required bool overtone, double clarity = 0.9}) =>
+          PitchTargets([
+            PitchTarget(
+              246.94,
+              247,
+              clarity: clarity,
+              level: 1,
+              overtone: overtone,
+            ),
+          ]);
+      var bank = PitchSmootherBank(1);
+      // Never on its own (an unclear reading, at the attack, says nothing).
+      bank.add(heard(overtone: false, clarity: 0.1), 0);
+      for (var i = 1; i < 10; i++) {
+        expect(bank.add(heard(overtone: true), i * 0.1), [null]);
+        // Told apart: in tune with the low strings, or silent.
+        expect(bank.overtones.single!.frequency, closeTo(247, 0.01));
+      }
+      // Brought in tune with the low strings: still shown, for a while.
+      bank.reset();
+      expect(bank.overtones, [null]);
+      for (var i = 0; i < 10; i++) {
+        bank.add(heard(overtone: false), i * 0.1);
+      }
+      expect(bank.add(heard(overtone: true), 1).single, isNotNull);
+      expect(bank.overtones, [null]);
+      expect(bank.add(heard(overtone: true), 1.5).single, isNotNull);
+      for (var i = 16; i < 60; i++) {
+        bank.add(heard(overtone: true), i * 0.1);
+      }
+      expect(bank.add(heard(overtone: true), 6), [null]);
+      expect(bank.overtones.single, isNotNull);
+      // Nothing heard any more.
+      expect(bank.add(null, 7.5), [null]);
+      expect(bank.overtones, [null]);
+    });
+
     test('reeds: the median of a held note, its uncertainty', () {
       var tracker = PitchReedsTracker(length: 3);
       expect(tracker.current, isNull);

@@ -4,7 +4,7 @@ description: >-
   tekartik_pitch algorithm at once: one note, the strings of an instrument,
   the reeds of an accordion note, the notes played, the algorithms compared.
 publish_to: none
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.12.0

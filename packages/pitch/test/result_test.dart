@@ -93,6 +93,19 @@ void main() {
       expect(target.sounds(minLevel: 0.6), isFalse);
       expect(target.sounds(minClarity: 0.9), isFalse);
       expect(const PitchTarget(440, null, level: 1).sounds(), isFalse);
+      const overtone = PitchTarget(
+        440,
+        441,
+        clarity: 0.8,
+        level: 0.5,
+        overtone: true,
+      );
+      expect(overtone.sounds(), isFalse);
+      expect(overtone.sounds(overtone: true), isTrue);
+      expect('$overtone', contains('overtone'));
+      expect(PitchTarget.fromJson(overtone.toJson()).overtone, isTrue);
+      expect(target.toJson().containsKey('overtone'), isFalse);
+      expect(PitchTarget.fromJson(target.toJson()).overtone, isFalse);
       const reed = PitchReed(
         cents: 0,
         frequency: 440,

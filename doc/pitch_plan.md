@@ -62,7 +62,7 @@ showcase.
   | `autocorrelation` | `PitchEstimate` | One note, normalized autocorrelation |
   | `hps` | `PitchEstimate` | One note, harmonic product spectrum |
   | `harmonic_peeling` | `PitchEstimates` | Several notes, spectral peeling (matching pursuit) |
-  | `poly_tuner` | `PitchTargets` | Cents of each target (the strings of an instrument) |
+  | `poly_tuner` | `PitchTargets` | Cents of each target (the strings of an instrument), those the harmonics of lower strings account for marked |
   | `hearing` | `PitchShares` | Share of the sound in the harmonics of each note: is a given note played, over other notes |
   | `reeds` | `PitchReeds` | The reeds of a held note (musette, violin registers): cents of each, beats per second of each pair, resolved on the harmonics where they are further apart |
 

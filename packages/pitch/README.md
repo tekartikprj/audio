@@ -66,6 +66,13 @@ What a display needs besides the value:
   harmonics disagree) and `support`, `PitchReeds.beatUncertainties`; per
   string `level` and `PitchTarget.sounds()`; `PitchShares.margin(pitch)`
   for a note almost played.
+- **Is that string played?** The third harmonic of the low E of a guitar is
+  its B, the fourth its high E. `PitchTarget.overtone` marks a string the
+  lower ones account for: silent, or almost in tune with them (nothing in the
+  sound tells which). `sounds()` is then false (`sounds(overtone: true)` to
+  include it) and `PitchSmootherBank.add` returns it only if enough of its
+  last readings were its own. The others are in `PitchSmootherBank.overtones`:
+  show them dimmed, else a string goes dark once in tune.
 - **Is the sound right?** `PitchStep.decibels`, `peak` and `clipped()` (too
   quiet, too loud).
 - **When was it heard?** `PitchStep.windows` and `heardAt(id)`: the middle

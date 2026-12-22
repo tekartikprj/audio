@@ -50,7 +50,11 @@ and settings with a JSON form.
     guitar low strings) → `PitchEstimates`;
   * strings of an instrument: `PolyTunerPitchAlgorithm(targets:
     PitchTuning.byId('guitar_standard')!.frequencies())` → `PitchTargets`
-    (`cents` per target, sharp positive);
+    (`cents` per target, sharp positive). Pass `fftSize: 32768` (the
+    default 8192 is off by several cents on the low strings) and all the
+    strings of the instrument: a string the harmonics of the lower ones
+    account for (the B and the high E of a guitar over its low E) is marked
+    `overtone`, `sounds()` false: silent, or almost in tune with them;
   * is a note played (practice, over an accompaniment):
     `HearingPitchAlgorithm` → `PitchShares.hears(pitch)`;
   * reeds of a held accordion note: `ReedsPitchAlgorithm(source: 'yin')`
@@ -61,7 +65,10 @@ and settings with a JSON form.
   * steadiness: `PitchSmoother.add` returns a `PitchReading` (`frequency`,
     `spread` in cents, `count`, `held` seconds, `stable()` for a lock
     indicator); `PitchSmootherBank.add(targets, time)` leaves out strings
-    that do not sound;
+    that do not sound, and the overtones of lower strings unless `minOwn`
+    of the readings of the last `overtoneSeconds` were the string's own
+    (`bank.overtones` has the readings of those left out: show them dimmed,
+    almost in tune with a lower string or not played);
   * confidence: `clarity` (per algorithm, see its doc; YIN above 0.9 is a
     clean note), `spectrum.harmonicity(frequency)` to compare algorithms,
     `PitchReed.uncertainty` (cents) and `support`,

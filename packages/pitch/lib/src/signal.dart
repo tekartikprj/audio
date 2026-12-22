@@ -101,8 +101,11 @@ abstract final class PitchSignal {
   }
 
   /// A plucked string at [frequency] Hz, [cents] off, [seconds] long at
-  /// [sampleRate]: [pluckHarmonics] decaying (the higher ones faster),
-  /// scaled to the peak [amplitude], 10 ms fades at both ends.
+  /// [sampleRate]: its [harmonics] ([pluckHarmonics] by default) decaying
+  /// (the higher ones faster), scaled to the peak [amplitude], 10 ms fades at
+  /// both ends. The [stiffness] of a real string makes its harmonic n sharp,
+  /// by the factor sqrt(1 + stiffness n²): about 0.0001 for the low E of a
+  /// guitar, 0 (exact harmonics) by default.
   static Float32List pluck(
     double frequency, {
     double cents = 0,
@@ -110,16 +113,19 @@ abstract final class PitchSignal {
     int sampleRate = 44100,
     double amplitude = 0.8,
     double decay = 1.5,
+    List<double> harmonics = pluckHarmonics,
+    double stiffness = 0,
   }) {
     var frames = (seconds * sampleRate).round();
     var out = Float64List(frames);
     var f = frequency * math.pow(2, cents / 1200);
-    for (var (index, harmonicAmplitude) in pluckHarmonics.indexed) {
+    for (var (index, harmonicAmplitude) in harmonics.indexed) {
       var n = index + 1;
-      if (n * f >= 0.45 * sampleRate) {
+      var partial = n * f * math.sqrt(1 + stiffness * n * n);
+      if (partial >= 0.45 * sampleRate) {
         break;
       }
-      var step = 2 * math.pi * n * f / sampleRate;
+      var step = 2 * math.pi * partial / sampleRate;
       var c = math.cos(step);
       var s = math.sin(step);
       var sin = 0.0;

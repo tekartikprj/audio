@@ -96,6 +96,10 @@ class PitchLabController extends ChangeNotifier {
   /// The strings steadied, one per string of [tuning].
   final strings = ValueNotifier<List<PitchReading?>>(const []);
 
+  /// The strings heard only as overtones of lower ones, as [strings] (which
+  /// notifies for both): almost in tune with them, or not played.
+  List<PitchReading?> get stringOvertones => _bank.overtones;
+
   /// The reeds of the note held, kept once released.
   final reeds = ValueNotifier<PitchReeds?>(null);
 
