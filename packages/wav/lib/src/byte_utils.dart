@@ -1,6 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+/// The largest 'fmt ' chunk read, 18 to 40 bytes in practice.
+const wavFmtMaxSize = 0x10000;
+
 /// Base buffer class for managing byte data and index.
 class _BaseBuffer {
   /// Current index in the buffer.
@@ -37,6 +40,31 @@ class Filler extends _BaseBuffer {
 
       index += count;
       reader.index += count;
+    }
+  }
+}
+
+/// A [Filler] of [size] bytes that only takes the memory of the bytes
+/// received: [size] comes from a file, which may announce more than it holds.
+class GrowingFiller extends Filler {
+  /// The bytes to receive.
+  final int size;
+
+  /// A filler of [size] bytes.
+  GrowingFiller(this.size) : super(Uint8List(min(size, _initialSize)));
+
+  static const _initialSize = 0x10000;
+
+  @override
+  bool get done => index >= size;
+
+  @override
+  void fill(Reader reader) {
+    while (!done && !reader.done) {
+      if (index == data.length) {
+        data = Uint8List(min(size, data.length * 2))..setRange(0, index, data);
+      }
+      super.fill(reader);
     }
   }
 }

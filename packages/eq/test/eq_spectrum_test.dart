@@ -53,6 +53,16 @@ void main() {
       }
     });
 
+    test('a NaN sample does not last', () {
+      var spectrum = EqSpectrum()
+        ..add(_sine(1000, 0.5)..[16000] = double.nan)
+        ..levels()
+        ..add(_sine(1000, 0.5)..[16000] = double.infinity);
+      expect(spectrum.levels().every((level) => level.isFinite), isTrue);
+      var (level, _) = _at(spectrum, 1000);
+      expect(level, closeTo(20 * log(0.5) / ln10, 1.5));
+    });
+
     test('silence, then a fall at its release speed', () {
       var spectrum = EqSpectrum(releaseDbPerSecond: 40);
       expect(spectrum.levels().every((level) => level == -100), isTrue);

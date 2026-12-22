@@ -65,10 +65,10 @@ class EqSpectrum {
     this.floorDb = -100,
   }) : assert(points >= 2);
 
-  /// Adds [samples] (the newest last).
+  /// Adds [samples] (the newest last), one that is not a finite number as 0.
   void add(Float32List samples) {
     for (var value in samples) {
-      _ring[_position] = value;
+      _ring[_position] = value.isFinite ? value : 0;
       _position = (_position + 1) % fftSize;
     }
     _filled = min(fftSize, _filled + samples.length);

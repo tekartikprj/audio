@@ -399,7 +399,8 @@ class AudioWaveformBuilder {
   int get frames => _frames;
 
   /// Adds [samples], interleaved ([channels] per frame); a frame cut
-  /// between two calls is completed by the next one.
+  /// between two calls is completed by the next one. A sample that is not a
+  /// finite number (a float file may hold one) counts as 0.
   void add(List<double> samples) {
     var index = 0;
     if (_partial.isNotEmpty) {
@@ -424,6 +425,9 @@ class AudioWaveformBuilder {
   void _addFrame(List<double> samples, int offset) {
     for (var channel = 0; channel < channels; channel++) {
       var value = samples[offset + channel];
+      if (!value.isFinite) {
+        value = 0;
+      }
       if (value < _low[channel]) {
         _low[channel] = value;
       }

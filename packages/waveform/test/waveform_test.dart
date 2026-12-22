@@ -151,6 +151,40 @@ void main() {
       );
     });
 
+    test('a sample that is not a number counts as 0', () {
+      var waveform = AudioWaveform.fromSamples(
+        Float32List.fromList([
+          0.5,
+          double.nan,
+          double.infinity,
+          double.negativeInfinity,
+        ]),
+        sampleRate: 8000,
+        blockFrames: 4,
+      );
+      expect(waveform.maxs[0], [0.5]);
+      expect(waveform.mins[0], [0]);
+      expect(waveform.rmss[0][0], closeTo(0.25, 1e-6));
+      expect(AudioWaveform.fromJson(waveform.toJson()).blockCount, 1);
+    });
+
+    test('a WAV without sample keeps the meta', () async {
+      var waveform = await audioWaveformFromWav(
+        Stream.value(
+          writeWavBytes(
+            sampleRate: 8000,
+            numChannels: 1,
+            soundBuffers: [SoundBuffer(8000, 0)],
+          ),
+        ),
+        blockFrames: 80,
+        meta: {'name': 'a.wav'},
+      );
+      expect(waveform.frames, 0);
+      expect(waveform.blockFrames, 80);
+      expect(waveform.meta, {'name': 'a.wav'});
+    });
+
     test('from a WAV stream', () async {
       var buffer = SoundBuffer(8000, 800);
       for (var i = 0; i < 800; i++) {

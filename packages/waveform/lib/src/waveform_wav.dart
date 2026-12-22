@@ -20,5 +20,6 @@ Future<AudioWaveform> audioWaveformFromWav(
     );
     builder.add(chunk.samples);
   }
-  return builder?.build(meta: meta) ?? AudioWaveform.empty();
+  return builder?.build(meta: meta) ??
+      AudioWaveform.empty(blockFrames: blockFrames).withMeta(meta);
 }

@@ -147,7 +147,7 @@ class EqBand {
       if (value == null && defaultValue != null) {
         return defaultValue;
       }
-      if (value is num) {
+      if (value is num && value.isFinite) {
         return value.toDouble();
       }
       throw FormatException('Band $key must be a number', value);
@@ -240,7 +240,7 @@ class EqPreset {
     if (name is! String) {
       throw FormatException('Preset name must be a string', name);
     }
-    if (preamp is! num) {
+    if (preamp is! num || !preamp.isFinite) {
       throw FormatException('Preset preamp must be a number', preamp);
     }
     if (bands is! List) {

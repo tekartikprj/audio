@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'byte_utils.dart';
+
 /// The format of the samples of a WAV stream ([wavSampleChunks]).
 class WavStreamFormat {
   /// Its channels (1 mono, 2 stereo...).
@@ -137,6 +139,10 @@ class _WavStreamReader {
         if (size < 16) {
           throw FormatException("'fmt ' chunk of $size bytes, 16 at least");
         }
+        if (size > wavFmtMaxSize) {
+          // Never waited for in memory.
+          throw FormatException("'fmt ' chunk of $size bytes");
+        }
         if (available() < 8 + size) {
           _pending = Uint8List.sublistView(_pending, offset);
           return null;
@@ -144,7 +150,9 @@ class _WavStreamReader {
         format = _parseFormat(
           ByteData.sublistView(_pending, offset + 8, offset + 8 + size),
         );
-        offset += 8 + size + (size.isOdd ? 1 : 0);
+        offset += 8 + size;
+        // The padding byte, that may not be there yet.
+        _skip = size.isOdd ? 1 : 0;
       } else if (id == _data) {
         if (format == null) {
           throw const FormatException("'data' chunk before the 'fmt ' chunk");
@@ -226,10 +234,11 @@ class _WavStreamReader {
       case (false, 24):
         for (var i = 0; i < count; i++) {
           var o = i * 3;
+          // Not `<< 16` for the signed byte: unsigned once compiled to js.
           var value =
-              data.getUint8(o) |
-              (data.getUint8(o + 1) << 8) |
-              (data.getInt8(o + 2) << 16);
+              data.getInt8(o + 2) * 65536 +
+              (data.getUint8(o + 1) << 8) +
+              data.getUint8(o);
           samples[i] = value / 8388608;
         }
       case (false, _):

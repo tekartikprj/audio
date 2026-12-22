@@ -151,6 +151,37 @@ void main() {
         );
       }
     });
+    test('the sizes of the header take no memory', () async {
+      var src = _wavFromInts(ints);
+      // A 'fmt ' chunk of 1 GB
+      var bytes = Uint8List.fromList(src);
+      ByteData.sublistView(bytes).setUint32(16, 1 << 30, Endian.little);
+      expect(() => WavFile().feed(bytes), throwsFormatException);
+      // A data chunk of nearly 4 GB, 16 bytes there
+      bytes = Uint8List.fromList(src);
+      ByteData.sublistView(bytes).setUint32(40, 0xFFFFFFF0, Endian.little);
+      var wav = WavFile()..feed(bytes);
+      expect(wav.soundBuffers, isNull);
+      expect(wav.chunkFiller.data.length, lessThan(1 << 20));
+    });
+    test('a data chunk received in many pieces', () async {
+      var many = [for (var i = 0; i < 100000; i++) i % 65536 - 32768];
+      var src = _wavFromInts(many);
+      for (var size in [1001, 65536, src.length]) {
+        var wav = await WavFile().read(
+          Stream.fromIterable([
+            for (var i = 0; i < src.length; i += size)
+              src.sublist(i, i + size < src.length ? i + size : src.length),
+          ]),
+        );
+        var written = writeWavBytes(
+          sampleRate: 8000,
+          numChannels: 1,
+          soundBuffers: wav.soundBuffers!,
+        );
+        expect(_pcmInts(written), _pcmInts(src), reason: 'pieces of $size');
+      }
+    });
     test('0 channels is a format error', () async {
       var bytes = _wavFromInts(ints);
       ByteData.sublistView(bytes).setUint16(22, 0, Endian.little);

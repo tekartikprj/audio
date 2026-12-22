@@ -14,6 +14,9 @@ import 'eq_biquad.dart';
 /// change made during a crossfade is applied when it ends (the latest one
 /// wins). The output does not depend on how the sound is cut into blocks.
 ///
+/// A sample that is not a finite number (another plugin may send one) only
+/// spoils the end of its block, the next one starts from a clear state.
+///
 /// Used offline (a WAV file), in an app's own sound and as the oracle of a
 /// native engine.
 class EqProcessor {
@@ -310,10 +313,11 @@ class _Cascade {
   void clearState() => state.fillRange(0, state.length, 0);
 
   /// States below 1e-30 become 0: a decaying filter never reaches the slow
-  /// subnormal numbers.
+  /// subnormal numbers. So do the ones that are not finite: a single NaN
+  /// sample would be heard for ever.
   void flushDenormals() {
     for (var i = 0; i < state.length; i++) {
-      if (state[i].abs() < 1e-30) {
+      if (state[i].abs() < 1e-30 || !state[i].isFinite) {
         state[i] = 0;
       }
     }

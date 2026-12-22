@@ -231,14 +231,17 @@ class WavFile {
         if (!_fmtChunkDone && chunkSize! < 16) {
           _throwBadFormat("'fmt ' chunk of $chunkSize bytes, 16 at least");
         }
-        chunk = Uint8List(chunkSize!);
-        chunkFiller = Filler(chunk!);
+        if (!_fmtChunkDone && chunkSize! > wavFmtMaxSize) {
+          _throwBadFormat("'fmt ' chunk of $chunkSize bytes");
+        }
+        chunkFiller = GrowingFiller(chunkSize!);
       }
 
       chunkFiller.fill(reader);
       if (!chunkFiller.done) {
         return;
       }
+      chunk = chunkFiller.data;
       if (!_fmtChunkDone) {
         _parseFmtChunk();
         _fmtChunkDone = true;

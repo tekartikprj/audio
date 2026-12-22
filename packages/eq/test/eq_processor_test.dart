@@ -211,6 +211,32 @@ void main() {
     );
   });
 
+  test('a NaN sample does not last', () {
+    for (var bad in [double.nan, double.infinity]) {
+      var processor = EqProcessor(channels: 1, sampleRate: _rate);
+      processor.preset = preset;
+      var block = _sine(1000, 512);
+      _run(processor, [block], block: 512);
+      _run(processor, [Float32List.fromList(block)..[100] = bad], block: 512);
+      expect(
+        _run(processor, [block], block: 512)[0].every((v) => v.isFinite),
+        isTrue,
+        reason: '$bad',
+      );
+      // Nor go through a change of preset.
+      processor.process(
+        [Float32List.fromList(block)..[100] = bad],
+        [Float32List(512)],
+      );
+      processor.preset = EqPreset(bands: const [EqBand.peaking(300, 2)]);
+      expect(
+        _run(processor, [block], block: 512)[0].every((v) => v.isFinite),
+        isTrue,
+        reason: '$bad, another preset',
+      );
+    }
+  });
+
   test('interleaved and in place give the same output', () {
     var left = _noise(3000, seed: 3);
     var right = _noise(3000, seed: 4);

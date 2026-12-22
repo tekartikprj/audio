@@ -33,6 +33,22 @@ void main() {
         throwsFormatException,
       );
       expect(() => EqBand.fromJson({'type': 'peaking'}), throwsFormatException);
+      // `1e999` in a JSON text
+      for (var key in ['frequency', 'gain', 'q']) {
+        expect(
+          () => EqBand.fromJson({
+            'type': 'peaking',
+            'frequency': 100,
+            key: double.infinity,
+          }),
+          throwsFormatException,
+          reason: key,
+        );
+      }
+      expect(
+        () => EqPreset.fromJson({'preamp': double.negativeInfinity}),
+        throwsFormatException,
+      );
       expect(
         () => EqBand.fromJson({
           'type': 'peaking',

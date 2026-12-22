@@ -64,9 +64,6 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  if (results.flag('auto-preamp')) {
-    preset = preset.copyWith(preamp: eqAutoPreamp(preset));
-  }
   var wav = WavFile();
   try {
     await wav.read(File(results.rest[0]).openRead());
@@ -77,6 +74,11 @@ Future<void> main(List<String> args) async {
   }
   var buffers = wav.soundBuffers!;
   var sampleRate = wav.sampleRate!;
+  if (results.flag('auto-preamp')) {
+    preset = preset.copyWith(
+      preamp: eqAutoPreamp(preset, sampleRate: sampleRate.toDouble()),
+    );
+  }
   var processor = EqProcessor(
     channels: buffers.length,
     sampleRate: sampleRate.toDouble(),

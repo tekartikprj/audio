@@ -153,6 +153,40 @@ void main() {
       expect(samples, [0.0, 0.5]);
     });
 
+    test("a 'fmt ' chunk of an odd size, cut anywhere", () async {
+      var bytes = wavBytes(values);
+      // 17 bytes and its padding byte
+      var odd = Uint8List.fromList([
+        ...bytes.sublist(0, 36),
+        0,
+        0,
+        ...bytes.sublist(36),
+      ])..[16] = 17;
+      for (var piece = 1; piece < 60; piece++) {
+        var (_, samples) = await readAll(odd, piece: piece);
+        expect(samples, hasLength(values.length), reason: 'pieces of $piece');
+        expect(samples[1], closeTo(0.5, 1e-4));
+      }
+    });
+
+    test("a huge 'fmt ' chunk is refused at once", () async {
+      var bytes = wavBytes(values);
+      ByteData.sublistView(bytes).setUint32(16, 0xFFFFFFF0, Endian.little);
+      var read = 0;
+      Stream<List<int>> endless() async* {
+        yield bytes;
+        for (; read < 100; read++) {
+          yield Uint8List(1000);
+        }
+      }
+
+      await expectLater(
+        wavSampleChunks(endless()).toList(),
+        throwsFormatException,
+      );
+      expect(read, 0);
+    });
+
     test('errors', () async {
       expect(
         readAll(Uint8List.fromList('RIFF....WAVX'.codeUnits)),
