@@ -1,0 +1,39 @@
+name: tekartik_audio_convert
+version: 0.1.0
+description: >-
+  Converts audio files (WAV, FLAC, whatever ffmpeg reads) to MP3 with LAME
+  through the ffmpeg command, their tags copied from another folder (matched
+  by name, title or track number) and their cover resized or converted
+  (JPEG, PNG): a command line and a library.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  args: ">=2.6.0"
+  collection: ">=1.19.0"
+  fs_shim: ">=2.3.3+1"
+  # Covers resized and converted in pure Dart.
+  image: ">=4.2.0"
+  path: ">=1.9.1"
+  # ffmpeg
+  process_run: ">=1.4.3"
+  # Names matched without their accents.
+  tekartik_app_text:
+    git:
+      url: https://github.com/tekartik/app_common_utils.dart
+      path: app_text
+  tekartik_audio_tag:
+    git:
+      url: https://github.com/tekartikprj/audio
+      path: packages/audio_tag
+    version: '>=0.1.0'
+dev_dependencies:
+  test: ">=1.31.0"
+  dev_build: ">=1.1.0"
+  tekartik_lints:
+    git:
+      url: https://github.com/tekartik/common.dart
+      path: packages/lints
+executables:
+  audio_convert:
+resolution: workspace

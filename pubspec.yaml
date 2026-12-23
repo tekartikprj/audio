@@ -3,6 +3,7 @@ publish_to: none
 environment:
   sdk: ^3.12.0
 workspace:
+  - packages/audio_convert
   - packages/audio_input
   - packages/audio_play
   - packages/audio_tag

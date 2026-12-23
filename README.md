@@ -38,6 +38,12 @@ Audio utilities
   page, lyrics, custom values, cover; tags from file names and file names
   from tags; `audio_tag` command line.
 
+### tekartik_audio_convert
+
+- WAV, FLAC... to MP3 (LAME, through ffmpeg), the tags copied from the files
+  of another folder (matched by name, title or track number), the cover
+  resized or converted; `audio_convert` command line.
+
 ### tekartik_audio_input
 
 - Audio input abstraction: mono chunks from a microphone, samples or a WAV
